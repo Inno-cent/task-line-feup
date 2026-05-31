@@ -1,0 +1,42 @@
+{
+  "name": "tasklineup-vscode",
+  "displayName": "TaskLineup",
+  "description": "Tracks your coding sessions and generates daily standups",
+  "version": "0.0.1",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tasklineup.login",
+        "title": "TaskLineup: Login"
+      },
+      {
+        "command": "tasklineup.logout",
+        "title": "TaskLineup: Logout"
+      },
+      {
+        "command": "tasklineup.status",
+        "title": "TaskLineup: Show Status"
+      }
+    ]
+  },
+  "scripts": {
+    "dev": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --platform=node --watch",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --platform=node --minify",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tasklineup/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0"
+  }
+}

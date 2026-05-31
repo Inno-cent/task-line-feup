@@ -1,0 +1,18 @@
+# Dependencies — never commit, reproducible via pnpm install
+node_modules/
+
+# Compiled output — never commit, reproducible via pnpm build
+dist/
+
+# Environment variables — NEVER commit, contains secrets
+.env
+.env.local
+packages/**/.env
+packages/**/.env.local
+
+# VS Code extension package
+*.vsix
+
+# OS files
+.DS_Store
+Thumbs.db

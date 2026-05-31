@@ -1,0 +1,15 @@
+{
+  "name": "tasklineup",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev-backend": "pnpm --filter @tasklineup/backend dev",
+    "dev-dashboard": "pnpm --filter @tasklineup/web-dashboard dev",
+    "dev-extension": "pnpm --filter @tasklineup/vscode-extension dev",
+    "build-all": "pnpm -r build",
+    "typecheck-all": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

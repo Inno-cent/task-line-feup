@@ -1,0 +1,13 @@
+{
+  "name": "@tasklineup/chrome-extension",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'Coming in Step 5 — run after VS Code extension is working'",
+    "build": "echo 'Coming in Step 5'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tasklineup/shared": "workspace:*"
+  }
+}

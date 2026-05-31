@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+// The person using TaskLineup. One user has many sessions and standups.
+// We never store the plain-text password — only a bcrypt hash.
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime  @default(now())
+
+  // Relation fields — these are virtual, they don't exist as columns.
+  // Prisma uses them to let you do: user.sessions, user.standups
+  sessions     Session[]
+  standups     Standup[]
+}
+
+// ─── Session ─────────────────────────────────────────────────────────────────
+// A single coding session logged by the VS Code extension.
+// userId is a foreign key — PostgreSQL enforces that every session
+// must belong to a user that actually exists.
+
+model Session {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  repoName        String
+  filePath        String
+  language        String
+  branch          String
+  startedAt       DateTime
+  endedAt         DateTime
+  durationSeconds Int
+  createdAt       DateTime @default(now())
+}
+
+// ─── Standup ─────────────────────────────────────────────────────────────────
+// AI-generated standup stored per user per day.
+// @@unique([userId, date]) is a composite unique constraint — PostgreSQL
+// rejects any attempt to insert a second standup for the same user+date.
+// bullets is a PostgreSQL native array column (String[]).
+
+model Standup {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  date        String   // "YYYY-MM-DD"
+  bullets     String[]
+  generatedAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
