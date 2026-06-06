@@ -5,40 +5,50 @@ import type { SessionDraft, DailySummary, ApiResponse } from '@tasklineup/shared
 
 const router = Router()
 
-// Apply requireAuth to ALL routes in this file.
-// router.use() runs middleware before every route handler below it.
-// This means every sessions endpoint requires a valid JWT — no exceptions.
 router.use(requireAuth)
 
 // ─── POST /sessions ───────────────────────────────────────────────────────────
 // Called by the VS Code extension to log a completed session.
-// The extension sends a SessionDraft (no id or userId — server assigns those).
+// The extension sends a SessionDraft — no id or userId, server assigns those.
 
 router.post('/', async (req: Request, res: Response) => {
   const draft = req.body as SessionDraft
 
+  if (!draft.projectName || !draft.startedAt || !draft.endedAt || !draft.durationSeconds) {
+    res.status(400).json({
+      success: false,
+      error: 'projectName, startedAt, endedAt and durationSeconds are required'
+    } satisfies ApiResponse<never>)
+    return
+  }
+
   const session = await db.session.create({
     data: {
-      userId: req.userId!,         // from the JWT, verified by requireAuth
-      repoName: draft.repoName,
-      filePath: draft.filePath,
-      language: draft.language,
-      branch: draft.branch,
-      startedAt: new Date(draft.startedAt),  // convert ISO string to Date for PostgreSQL
+      userId: req.userId!,
+      projectName: draft.projectName,
+      filesPaths: draft.filesPaths ?? [],
+      startedAt: new Date(draft.startedAt),
       endedAt: new Date(draft.endedAt),
       durationSeconds: draft.durationSeconds,
     }
   })
 
-  res.status(201).json({ success: true, data: session } satisfies ApiResponse<typeof session>)
+  // Convert Date objects back to ISO strings to match the shared Session type
+  res.status(201).json({
+    success: true,
+    data: {
+      ...session,
+      startedAt: session.startedAt.toISOString(),
+      endedAt: session.endedAt.toISOString(),
+    }
+  } satisfies ApiResponse<any>)
 })
 
 // ─── GET /sessions/today ──────────────────────────────────────────────────────
 // Called by the dashboard to get a full summary of today's coding activity.
-// We aggregate language and repo time server-side — the browser just renders.
+// Aggregates time per project server-side — the browser just renders.
 
 router.get('/today', async (req: Request, res: Response) => {
-  // Build date range for "today" in UTC
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
@@ -53,30 +63,28 @@ router.get('/today', async (req: Request, res: Response) => {
     orderBy: { startedAt: 'asc' }
   })
 
-  // Aggregate seconds per language and repo using a simple for loop.
-  // The ?? 0 operator returns 0 if the key doesn't exist yet in the object
-  // (nullish coalescing — a cleaner way to write || 0 for this case).
-  const languages: Record<string, number> = {}
-  const repos: Record<string, number> = {}
-
+  // Aggregate seconds per project
+  const projectMap: Record<string, number> = {}
   for (const session of sessions) {
-    languages[session.language] = (languages[session.language] ?? 0) + session.durationSeconds
-    repos[session.repoName] = (repos[session.repoName] ?? 0) + session.durationSeconds
+    projectMap[session.projectName] = (projectMap[session.projectName] ?? 0) + session.durationSeconds
   }
+
+  const projects = Object.entries(projectMap).map(([projectName, totalSeconds]) => ({
+    projectName,
+    totalSeconds
+  }))
 
   const totalSeconds = sessions.reduce((sum, s) => sum + s.durationSeconds, 0)
 
   const summary: DailySummary = {
     date: today.toISOString().split('T')[0],
     totalSeconds,
-    // Convert Date objects back to ISO strings to match our shared Session type
     sessions: sessions.map(s => ({
       ...s,
       startedAt: s.startedAt.toISOString(),
       endedAt: s.endedAt.toISOString(),
     })),
-    languages,
-    repos
+    projects
   }
 
   res.json({ success: true, data: summary } satisfies ApiResponse<DailySummary>)
